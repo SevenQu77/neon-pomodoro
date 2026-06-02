@@ -1,0 +1,15 @@
+# IDE / Editor
+.vscode/
+.idea/
+
+# Claude
+.claude/settings.local.json
+.claude/scheduled_tasks.json
+
+# Binaries
+*.exe
+*.lnk
+
+# OS
+Thumbs.db
+Desktop.ini

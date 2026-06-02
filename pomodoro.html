@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍅 NEON POMODORO</title>
+<style>
+  /* ══════════════════════════════════════════
+     CYBERPUNK NEON THEME — CSS Custom Properties
+     ══════════════════════════════════════════ */
+  :root {
+    --bg: #05050f;
+    --surface: #0d0d1a;
+    --surface-2: #141428;
+    --surface-3: #1a1a35;
+    --neon-pink: #ff2d95;
+    --neon-cyan: #00d4ff;
+    --neon-green: #39ff14;
+    --neon-pink-dim: #b02068;
+    --neon-cyan-dim: #007799;
+    --text: #e0e0f0;
+    --text-dim: #7878a0;
+    --text-muted: #505070;
+    --font-mono: 'SF Mono', 'Cascadia Code', 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+    --font-ui: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --glow-pink-sm: 0 0 6px #ff2d95, 0 0 12px #ff2d9560;
+    --glow-pink: 0 0 10px #ff2d95, 0 0 25px #ff2d9580, 0 0 50px #ff2d9530;
+    --glow-cyan-sm: 0 0 6px #00d4ff, 0 0 12px #00d4ff60;
+    --glow-cyan: 0 0 10px #00d4ff, 0 0 25px #00d4ff80, 0 0 50px #00d4ff30;
+    --glow-green: 0 0 10px #39ff14, 0 0 25px #39ff1480;
+    --border-glow-pink: 0 0 4px #ff2d95, inset 0 0 4px #ff2d9520;
+    --border-glow-cyan: 0 0 4px #00d4ff, inset 0 0 4px #00d4ff20;
+    --radius: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow-x: hidden;
+  }
+
+  /* Subtle scanline overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.06) 2px,
+      rgba(0,0,0,0.06) 4px
+    );
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* ══════════════════════════════════════════
+     NAVIGATION BAR
+     ══════════════════════════════════════════ */
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    margin-top: 12px;
+    background: var(--surface);
+    border: 1px solid var(--surface-3);
+    border-radius: 12px;
+    width: 700px;
+    max-width: 96vw;
+    flex-wrap: wrap;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  .nav-brand {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan), 0 0 16px var(--neon-cyan);
+    letter-spacing: 3px;
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+
+  .nav-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--surface-3);
+    margin: 0 2px;
+  }
+
+  .nav-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--surface-3);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    transition: all 0.25s;
+    white-space: nowrap;
+  }
+  .nav-btn:hover {
+    color: var(--text);
+    border-color: var(--neon-cyan-dim);
+    box-shadow: var(--glow-cyan-sm);
+  }
+  .nav-btn.active {
+    color: var(--neon-cyan);
+    border-color: var(--neon-cyan);
+    box-shadow: var(--glow-cyan-sm);
+    background: rgba(0,212,255,0.06);
+  }
+
+  .nav-select {
+    padding: 5px 8px;
+    border: 1px solid var(--surface-3);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    outline: none;
+    letter-spacing: 1px;
+  }
+  .nav-select:focus {
+    border-color: var(--neon-cyan);
+    box-shadow: var(--glow-cyan-sm);
+  }
+
+  .nav-volume {
+    width: 60px;
+    accent-color: var(--neon-cyan);
+  }
+
+  /* ══════════════════════════════════════════
+     MAIN CONTAINER
+     ══════════════════════════════════════════ */
+  .main-wrap {
+    width: 460px;
+    max-width: 96vw;
+    margin-top: 16px;
+    z-index: 5;
+  }
+
+  .panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--surface-3);
+    border-radius: 20px;
+    padding: 36px 32px 28px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
+  }
+  .panel.visible { display: block; }
+
+  /* ══════════════════════════════════════════
+     MODE TABS
+     ══════════════════════════════════════════ */
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 28px;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .mode-tab:hover:not(.active) {
+    color: var(--text);
+    border-color: var(--surface-3);
+  }
+  .mode-tab.active {
+    border-color: var(--neon-pink);
+    color: var(--neon-pink);
+    text-shadow: 0 0 8px var(--neon-pink);
+    box-shadow: 0 0 10px #ff2d9530, inset 0 0 10px #ff2d9510;
+    background: rgba(255,45,149,0.08);
+  }
+  .mode-tab.active.short {
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan);
+    box-shadow: 0 0 10px #00d4ff30, inset 0 0 10px #00d4ff10;
+    background: rgba(0,212,255,0.08);
+  }
+  .mode-tab.active.long {
+    border-color: var(--neon-green);
+    color: var(--neon-green);
+    text-shadow: 0 0 8px var(--neon-green);
+    box-shadow: 0 0 10px #39ff1430, inset 0 0 10px #39ff1410;
+    background: rgba(57,255,20,0.08);
+  }
+
+  /* ══════════════════════════════════════════
+     TIMER RING
+     ══════════════════════════════════════════ */
+  .timer-ring-wrap {
+    position: relative;
+    width: 250px;
+    height: 250px;
+    margin: 0 auto 28px;
+  }
+  .timer-ring {
+    transform: rotate(-90deg);
+    width: 250px;
+    height: 250px;
+  }
+  .ring-bg {
+    fill: none;
+    stroke: var(--surface-3);
+    stroke-width: 7;
+  }
+  .ring-progress {
+    fill: none;
+    stroke: var(--neon-pink);
+    stroke-width: 7;
+    stroke-linecap: round;
+    filter: url(#neon-glow);
+    transition: stroke-dashoffset 0.3s linear;
+  }
+  .ring-progress.short {
+    stroke: var(--neon-cyan);
+  }
+  .ring-progress.long {
+    stroke: var(--neon-green);
+  }
+  .timer-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .time-display {
+    font-family: var(--font-mono);
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text);
+    text-shadow: 0 0 10px var(--neon-pink), 0 0 25px var(--neon-pink);
+  }
+  .time-display.short-mode {
+    text-shadow: 0 0 10px var(--neon-cyan), 0 0 25px var(--neon-cyan);
+  }
+  .time-display.long-mode {
+    text-shadow: 0 0 10px var(--neon-green), 0 0 25px var(--neon-green);
+  }
+  .session-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* ══════════════════════════════════════════
+     CONTROLS
+     ══════════════════════════════════════════ */
+  .controls {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid var(--surface-3);
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-family: inherit;
+  }
+  .btn:hover {
+    border-color: var(--neon-cyan);
+    color: var(--text);
+    box-shadow: var(--glow-cyan-sm);
+  }
+  .btn-play {
+    width: 60px;
+    height: 60px;
+    font-size: 24px;
+    background: transparent;
+    color: var(--neon-pink);
+    border: 2px solid var(--neon-pink);
+    box-shadow: var(--glow-pink-sm);
+  }
+  .btn-play:hover {
+    background: rgba(255,45,149,0.1);
+    box-shadow: var(--glow-pink);
+    transform: scale(1.06);
+  }
+  .btn-play:active { transform: scale(0.95); }
+  .btn-play.running {
+    color: var(--neon-cyan);
+    border-color: var(--neon-cyan);
+    box-shadow: var(--glow-cyan-sm);
+  }
+  .btn-play.running:hover {
+    background: rgba(0,212,255,0.1);
+    box-shadow: var(--glow-cyan);
+  }
+
+  /* ══════════════════════════════════════════
+     SESSION DOTS
+     ══════════════════════════════════════════ */
+  .session-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--surface-3);
+    transition: all 0.3s;
+  }
+  .dot.done {
+    background: var(--neon-pink);
+    box-shadow: 0 0 6px var(--neon-pink);
+  }
+  .dot-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-left: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* ══════════════════════════════════════════
+     TASK INPUT
+     ══════════════════════════════════════════ */
+  .task-section { margin-bottom: 16px; }
+  .task-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--surface-3);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--font-mono);
+    outline: none;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+  .task-input:focus {
+    border-color: var(--neon-cyan);
+    box-shadow: var(--border-glow-cyan);
+  }
+  .task-input::placeholder { color: var(--text-muted); }
+  .task-display {
+    font-size: 12px;
+    color: var(--neon-cyan);
+    margin-top: 6px;
+    min-height: 18px;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px var(--neon-cyan-dim);
+  }
+
+  /* ══════════════════════════════════════════
+     SETTINGS ROW
+     ══════════════════════════════════════════ */
+  .settings-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+  }
+  .settings-row label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .settings-row input[type="number"] {
+    width: 38px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--surface-3);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 11px;
+    text-align: center;
+    font-family: var(--font-mono);
+  }
+  .settings-row input[type="number"]:focus {
+    border-color: var(--neon-cyan);
+    outline: none;
+  }
+  .settings-row input[type="checkbox"] { accent-color: var(--neon-cyan); }
+  .settings-row select {
+    padding: 3px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--surface-3);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+  }
+
+  /* ══════════════════════════════════════════
+     STATS PANEL
+     ══════════════════════════════════════════ */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+  .stat-card:hover {
+    border-color: var(--neon-cyan-dim);
+    box-shadow: var(--glow-cyan-sm);
+  }
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan), 0 0 16px var(--neon-cyan);
+  }
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .chart-section {
+    margin-bottom: 20px;
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .chart-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .chart-range-btns {
+    display: flex;
+    gap: 4px;
+  }
+  .range-btn {
+    padding: 3px 10px;
+    border: 1px solid var(--surface-3);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 10px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 1px;
+  }
+  .range-btn:hover { border-color: var(--neon-cyan-dim); color: var(--text); }
+  .range-btn.active {
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+    box-shadow: var(--glow-cyan-sm);
+    text-shadow: 0 0 6px var(--neon-cyan);
+  }
+
+  .chart-canvas {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    border-radius: 10px;
+    display: block;
+  }
+
+  .heatmap-legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: flex-end;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+  .legend-swatch {
+    display: flex;
+    gap: 2px;
+  }
+  .legend-swatch span {
+    width: 12px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  /* ══════════════════════════════════════════
+     LOCK OVERLAY
+     ══════════════════════════════════════════ */
+  .lock-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    background: rgba(3,3,12,0.94);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  .lock-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .lock-frame {
+    border: 2px solid var(--neon-pink);
+    border-radius: 16px;
+    padding: 40px 50px;
+    text-align: center;
+    box-shadow: var(--glow-pink), inset 0 0 30px rgba(255,45,149,0.05);
+    animation: lockPulse 2s ease-in-out infinite;
+  }
+  @keyframes lockPulse {
+    0%, 100% { box-shadow: var(--glow-pink), inset 0 0 30px rgba(255,45,149,0.05); }
+    50% { box-shadow: 0 0 20px #ff2d95, 0 0 50px #ff2d9580, 0 0 80px #ff2d9520, inset 0 0 30px rgba(255,45,149,0.08); }
+  }
+  .lock-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+  .lock-countdown {
+    font-family: var(--font-mono);
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--neon-pink);
+    text-shadow: var(--glow-pink);
+  }
+  .lock-msg {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 12px;
+  }
+  .lock-btn {
+    margin-top: 24px;
+    padding: 10px 28px;
+    border: 1px solid var(--surface-3);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .lock-btn.enabled {
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+    box-shadow: var(--glow-cyan-sm);
+    text-shadow: 0 0 6px var(--neon-cyan);
+    cursor: pointer;
+  }
+  .lock-btn.enabled:hover {
+    box-shadow: var(--glow-cyan);
+    background: rgba(0,212,255,0.1);
+  }
+  .lock-skip {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: color 0.3s;
+    background: none;
+    border: none;
+  }
+  .lock-skip:hover { color: var(--text-dim); }
+
+  /* ══════════════════════════════════════════
+     TOAST
+     ══════════════════════════════════════════ */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    background: var(--surface-2);
+    border: 1px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    box-shadow: var(--glow-cyan);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 9999;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ══════════════════════════════════════════
+     ANIMATIONS
+     ══════════════════════════════════════════ */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  #timerPanel.running .time-display { animation: none; }
+  #timerPanel.paused .time-display {
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes glitch {
+    0%, 100% { transform: translate(0); }
+    20% { transform: translate(-2px, 1px); }
+    40% { transform: translate(2px, -1px); }
+    60% { transform: translate(-1px, -1px); }
+    80% { transform: translate(1px, 1px); }
+  }
+
+  /* ══════════════════════════════════════════
+     RESPONSIVE
+     ══════════════════════════════════════════ */
+  @media (max-width: 500px) {
+    .main-wrap { width: 100%; }
+    .panel { padding: 24px 16px 20px; }
+    .timer-ring-wrap { width: 200px; height: 200px; }
+    .timer-ring { width: 200px; height: 200px; }
+    .time-display { font-size: 40px; }
+    .nav-bar { gap: 6px; padding: 10px 12px; }
+    .nav-brand { font-size: 11px; letter-spacing: 1px; }
+    .nav-btn { padding: 4px 10px; font-size: 10px; }
+    .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat-value { font-size: 22px; }
+    .lock-frame { padding: 28px 24px; }
+    .lock-countdown { font-size: 44px; }
+  }
+</style>
+
+<!-- SVG Filters for neon glow -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="neon-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<!-- ══════════════════════════════════════════
+     NAVIGATION BAR
+     ══════════════════════════════════════════ -->
+<div class="nav-bar" id="navBar">
+  <span class="nav-brand">◈ NEON POMODORO</span>
+  <span class="nav-divider"></span>
+  <button class="nav-btn active" data-panel="timer" onclick="switchPanel('timer')">⏱ 计时器</button>
+  <button class="nav-btn" data-panel="stats" onclick="switchPanel('stats')">📊 统计</button>
+  <span class="nav-divider"></span>
+  <select class="nav-select" id="ambientSelect" onchange="setAmbient(this.value)" title="环境音">
+    <option value="none">🔇 无</option>
+    <option value="rain">🌧 雨声</option>
+    <option value="ocean">🌊 海浪</option>
+    <option value="cafe">☕ 咖啡馆</option>
+    <option value="white">💨 白噪</option>
+  </select>
+  <input type="range" class="nav-volume" id="ambientVolume" min="0" max="100" value="50"
+         oninput="setAmbientVolume(this.value)" title="音量">
+</div>
+
+<!-- ══════════════════════════════════════════
+     TIMER PANEL
+     ══════════════════════════════════════════ -->
+<div class="main-wrap">
+<div class="panel visible" id="timerPanel">
+  <!-- Mode Tabs -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" data-mode="work" onclick="setMode('work')">⚡ 专注</button>
+    <button class="mode-tab" data-mode="shortBreak" onclick="setMode('shortBreak')">☕ 短休</button>
+    <button class="mode-tab" data-mode="longBreak" onclick="setMode('longBreak')">🌿 长休</button>
+  </div>
+
+  <!-- Timer Ring -->
+  <div class="timer-ring-wrap">
+    <svg class="timer-ring" viewBox="0 0 250 250">
+      <circle class="ring-bg" cx="125" cy="125" r="116"/>
+      <circle class="ring-progress" id="ring" cx="125" cy="125" r="116"
+              stroke-dasharray="728.8" stroke-dashoffset="0"/>
+    </svg>
+    <div class="timer-text">
+      <div class="time-display" id="timer">25:00</div>
+      <div class="session-label" id="sessionLabel">READY</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn" onclick="resetTimer()" title="重置 (R)">↺</button>
+    <button class="btn btn-play" id="btnPlay" onclick="toggleTimer()" title="开始 (Space)">▶</button>
+    <button class="btn" onclick="skipSession()" title="跳过 (S)">⏭</button>
+  </div>
+
+  <!-- Session Dots -->
+  <div class="session-counter" id="sessionDots"></div>
+
+  <!-- Task -->
+  <div class="task-section">
+    <input class="task-input" id="taskInput" type="text"
+           placeholder="▸ 当前任务？Enter 确认"
+           onkeydown="if(event.key==='Enter') setTask()">
+    <div class="task-display" id="taskDisplay"></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-row">
+    <label>⚡<input type="number" id="workMin" value="25" min="1" max="120" onchange="updateDurations()">分</label>
+    <label>☕<input type="number" id="shortMin" value="5" min="1" max="60" onchange="updateDurations()">分</label>
+    <label>🌿<input type="number" id="longMin" value="15" min="1" max="60" onchange="updateDurations()">分</label>
+    <label title="自动开始下一轮">🔄<input type="checkbox" id="autoStart" checked onchange="saveSettings()"></label>
+    <select id="chimeSelect" onchange="saveSettings()" title="提示音">
+      <option value="descending">🔔 下行</option>
+      <option value="ascending">🔔 上行</option>
+      <option value="bell">🔔 钟声</option>
+      <option value="digital">🔔 电子</option>
+      <option value="cyberpunk">🔔 赛博</option>
+    </select>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     STATS PANEL
+     ══════════════════════════════════════════ -->
+<div class="panel" id="statsPanel">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="statToday">0</div>
+      <div class="stat-label">今日番茄</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statWeek">0</div>
+      <div class="stat-label">本周番茄</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statStreak">0</div>
+      <div class="stat-label">连续天数</div>
+    </div>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-header">
+      <span class="chart-title">▸ 每日趋势</span>
+      <div class="chart-range-btns">
+        <button class="range-btn" data-days="7" onclick="setTrendRange(7)">7天</button>
+        <button class="range-btn active" data-days="14" onclick="setTrendRange(14)">14天</button>
+        <button class="range-btn" data-days="30" onclick="setTrendRange(30)">30天</button>
+      </div>
+    </div>
+    <canvas class="chart-canvas" id="trendChart" width="390" height="200"></canvas>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-header">
+      <span class="chart-title">▸ 时段热力图</span>
+    </div>
+    <canvas class="chart-canvas" id="heatmapCanvas" width="390" height="160"></canvas>
+    <div class="heatmap-legend">
+      <span>少</span>
+      <div class="legend-swatch">
+        <span style="background:rgba(0,212,255,0.06)"></span>
+        <span style="background:rgba(0,212,255,0.18)"></span>
+        <span style="background:rgba(0,212,255,0.35)"></span>
+        <span style="background:rgba(0,212,255,0.55)"></span>
+        <span style="background:rgba(0,212,255,0.8)"></span>
+      </div>
+      <span>多</span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     LOCK OVERLAY
+     ══════════════════════════════════════════ -->
+<div class="lock-overlay" id="lockOverlay">
+  <div class="lock-frame">
+    <div class="lock-icon">🔒</div>
+    <div class="lock-countdown" id="lockCountdown">05:00</div>
+    <div class="lock-msg">REST REQUIRED — 强制休息中</div>
+    <button class="lock-btn" id="lockUnlockBtn" onclick="dismissLock()" disabled>UNLOCK</button>
+    <br>
+    <button class="lock-skip" onclick="skipLock()">[ SKIP REST ] S</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// NEON POMODORO — Core Script
+// ═══════════════════════════════════════════════════════════════
+
+const CIRCUMFERENCE = 2 * Math.PI * 116; // ~728.8
+
+// ── Theme colours (keep in sync with CSS :root) ──
+const COLORS = {
+  pink:     '#ff2d95',
+  pinkDim:  'rgba(255,45,149,0.15)',
+  cyan:     '#00d4ff',
+  cyan05:   'rgba(0,212,255,0.06)',
+  cyan18:   'rgba(0,212,255,0.18)',
+  cyan35:   'rgba(0,212,255,0.35)',
+  cyan55:   'rgba(0,212,255,0.55)',
+  cyan80:   'rgba(0,212,255,0.8)',
+  gridLine: 'rgba(255,255,255,0.04)',
+  textDim:  '#505070',
+};
+
+const AMBIENT_GAIN_FACTOR = 0.6;
+
+// ── Tiny helpers ──
+const formatTime = sec => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+const toDateStr  = d => d.toISOString().split('T')[0];
+const daysAgo    = n => toDateStr(new Date(Date.now() - n * 86400000));
+
+function getWeekMonday(now) {
+  const dayOfWeek = now.getDay();
+  const offset = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+  return new Date(now.getTime() - offset * 86400000);
+}
+
+// ── Chime Presets ──
+const CHIME_PRESETS = {
+  descending: [
+    { freq: 660, dur: 0.18, type: 'sine', delay: 0,   vol: 0.25 },
+    { freq: 550, dur: 0.18, type: 'sine', delay: 180, vol: 0.25 },
+    { freq: 440, dur: 0.35, type: 'triangle', delay: 360, vol: 0.3 }
+  ],
+  ascending: [
+    { freq: 440, dur: 0.15, type: 'sine', delay: 0,   vol: 0.25 },
+    { freq: 554, dur: 0.15, type: 'sine', delay: 150, vol: 0.25 },
+    { freq: 659, dur: 0.15, type: 'sine', delay: 300, vol: 0.25 },
+    { freq: 880, dur: 0.3,  type: 'triangle', delay: 450, vol: 0.3 }
+  ],
+  bell: [
+    { freq: 1047, dur: 0.6, type: 'sine', delay: 0,   vol: 0.2 },
+    { freq: 1319, dur: 0.4, type: 'sine', delay: 500, vol: 0.22 },
+    { freq: 1568, dur: 0.8, type: 'triangle', delay: 800, vol: 0.25 }
+  ],
+  digital: [
+    { freq: 1200, dur: 0.08, type: 'square', delay: 0,   vol: 0.12 },
+    { freq: 1400, dur: 0.08, type: 'square', delay: 80,  vol: 0.12 },
+    { freq: 1600, dur: 0.2,  type: 'square', delay: 160, vol: 0.15 }
+  ],
+  cyberpunk: [
+    { freq: 300, dur: 0.2,  type: 'sawtooth', delay: 0,   vol: 0.1 },
+    { freq: 450, dur: 0.15, type: 'sawtooth', delay: 150, vol: 0.1 },
+    { freq: 600, dur: 0.3,  type: 'triangle', delay: 300, vol: 0.18 }
+  ]
+};
+
+// ── State ──
+let mode = 'work';
+let timeLeft = 25 * 60;
+let totalTime = 25 * 60;
+let timerId = null;
+let sessionsDone = 0;
+let currentTask = '';
+let trendRange = 14;
+let audioCtx = null;
+let ambientNodes = null; // { source, gain } for current ambient sound
+let ambientId = 'none';
+let ambientVolume = 0.5;
+
+// ── Data Persistence ──
+function loadState() {
+  try {
+    const raw = localStorage.getItem('pomodoro_data');
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch(e) {
+    return null;
+  }
+}
+
+function saveState(data) {
+  try {
+    localStorage.setItem('pomodoro_data', JSON.stringify(data));
+  } catch(e) {
+    // localStorage full — prune and retry
+    if (data.sessions && data.sessions.length > 500) {
+      data.sessions = data.sessions.slice(-500);
+      try { localStorage.setItem('pomodoro_data', JSON.stringify(data)); } catch(e2) {}
+    }
+  }
+}
+
+function getDefaultData() {
+  return {
+    version: 2,
+    settings: {
+      workMin: 25, shortMin: 5, longMin: 15,
+      autoStart: true, chimeId: 'descending',
+      ambientId: 'none', ambientVolume: 0.5
+    },
+    sessions: []
+  };
+}
+
+let appData = loadState() || getDefaultData();
+if (!appData.sessions) appData.sessions = [];
+if (!appData.settings) appData.settings = getDefaultData().settings;
+
+// Apply settings
+function applySettings() {
+  const s = appData.settings;
+  document.getElementById('workMin').value = s.workMin;
+  document.getElementById('shortMin').value = s.shortMin;
+  document.getElementById('longMin').value = s.longMin;
+  document.getElementById('autoStart').checked = s.autoStart !== false;
+  document.getElementById('chimeSelect').value = s.chimeId || 'descending';
+  document.getElementById('ambientSelect').value = s.ambientId || 'none';
+  document.getElementById('ambientVolume').value = (s.ambientVolume || 0.5) * 100;
+  ambientVolume = s.ambientVolume || 0.5;
+  ambientId = s.ambientId || 'none';
+
+  timeLeft = getDuration('work');
+  totalTime = timeLeft;
+}
+
+function saveSettings() {
+  appData.settings.workMin = parseInt(document.getElementById('workMin').value) || 25;
+  appData.settings.shortMin = parseInt(document.getElementById('shortMin').value) || 5;
+  appData.settings.longMin = parseInt(document.getElementById('longMin').value) || 15;
+  appData.settings.autoStart = document.getElementById('autoStart').checked;
+  appData.settings.chimeId = document.getElementById('chimeSelect').value;
+  appData.settings.ambientId = ambientId;
+  appData.settings.ambientVolume = ambientVolume;
+  saveState(appData);
+}
+
+function recordSession() {
+  const now = new Date();
+  const date = toDateStr(now);
+  appData.sessions.push({
+    date: date,
+    hour: now.getHours(),
+    dayOfWeek: now.getDay(),
+    duration: Math.round(totalTime / 60),
+    mode: mode,
+    task: currentTask,
+    completedAt: now.getTime()
+  });
+
+  // Prune: keep last 90 days, max 2000 sessions
+  const cutoff = daysAgo(90);
+  appData.sessions = appData.sessions.filter(s => s.date >= cutoff);
+  if (appData.sessions.length > 2000) {
+    appData.sessions = appData.sessions.slice(-2000);
+  }
+
+  saveState(appData);
+}
+
+// ── Audio ──
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function scheduleTone(ctx, freq, duration, type, vol, startTime) {
+  try {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+    gain.gain.setValueAtTime(vol, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration);
+  } catch(e) { /* ignore */ }
+}
+
+function playChime(presetId) {
+  const preset = CHIME_PRESETS[presetId] || CHIME_PRESETS['descending'];
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+  preset.forEach(t => scheduleTone(ctx, t.freq, t.dur, t.type, t.vol, now + t.delay / 1000));
+}
+
+// ── Ambient Sound Engine ──
+function createNoiseBuffer(type, duration) {
+  const ctx = getAudioCtx();
+  const sr = ctx.sampleRate;
+  const len = sr * duration;
+  const buf = ctx.createBuffer(1, len, sr);
+  const data = buf.getChannelData(0);
+
+  if (type === 'white') {
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  } else if (type === 'brown') {
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.5;
+    }
+  } else if (type === 'pink') {
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0+b1+b2+b3+b4+b5+b6+white*0.5362) * 0.11;
+      b6 = white * 0.115926;
+    }
+  }
+  return buf;
+}
+
+function stopAmbient() {
+  if (ambientNodes) {
+    try { ambientNodes.source.stop(); } catch(e) {}
+    if (ambientNodes.lfo1) { try { ambientNodes.lfo1.stop(); } catch(e) {} }
+    if (ambientNodes.lfo2) { try { ambientNodes.lfo2.stop(); } catch(e) {} }
+    // Clear stochastic timers
+    if (ambientNodes._splashTimer) { clearTimeout(ambientNodes._splashTimer); }
+    if (ambientNodes._chatterTimer) { clearTimeout(ambientNodes._chatterTimer); }
+    ambientNodes = null;
+  }
+}
+
+function startAmbient(id) {
+  stopAmbient();
+  if (id === 'none') return;
+
+  const ctx = getAudioCtx();
+  const gainNode = ctx.createGain();
+  gainNode.gain.value = ambientVolume * AMBIENT_GAIN_FACTOR;
+
+  let filterNode = null;
+
+  if (id === 'rain') {
+    // Pink noise + low-pass filter for rain
+    const buf = createNoiseBuffer('pink', 3);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    filterNode = ctx.createBiquadFilter();
+    filterNode.type = 'lowpass';
+    filterNode.frequency.value = 3000;
+    filterNode.Q.value = 0.5;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 400;
+    src.connect(hp);
+    hp.connect(filterNode);
+    filterNode.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    src.start();
+    ambientNodes = { source: src, gain: gainNode };
+
+    // Add sporadic splashes
+    function scheduleSplash() {
+      const delay = 200 + Math.random() * 800;
+      ambientNodes._splashTimer = setTimeout(() => {
+        try {
+          const s = ctx.createOscillator();
+          const g = ctx.createGain();
+          s.type = 'white';
+          const now = ctx.currentTime;
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          s.connect(g);
+          g.connect(ctx.destination);
+          s.start(now);
+          s.stop(now + 0.06);
+        } catch(e) {}
+        scheduleSplash();
+      }, delay);
+    }
+    scheduleSplash();
+
+  } else if (id === 'ocean') {
+    // Brown noise + LFO modulation for waves
+    const buf = createNoiseBuffer('brown', 4);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    filterNode = ctx.createBiquadFilter();
+    filterNode.type = 'lowpass';
+    filterNode.frequency.value = 800;
+
+    // LFO modulating gain for wave swell
+    const lfo1 = ctx.createOscillator();
+    lfo1.type = 'sine';
+    lfo1.frequency.value = 0.1;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 0.15;
+    lfo1.connect(lfoGain);
+    lfoGain.connect(gainNode.gain);
+    lfo1.start();
+
+    // LFO modulating filter
+    const lfo2 = ctx.createOscillator();
+    lfo2.type = 'sine';
+    lfo2.frequency.value = 0.07;
+    const lfo2Gain = ctx.createGain();
+    lfo2Gain.gain.value = 200;
+    lfo2.connect(lfo2Gain);
+    lfo2Gain.connect(filterNode.frequency);
+    lfo2.start();
+
+    src.connect(filterNode);
+    filterNode.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    src.start();
+    ambientNodes = { source: src, gain: gainNode, lfo1, lfo2 };
+
+  } else if (id === 'cafe') {
+    // Pink noise + random chatter bursts
+    const buf = createNoiseBuffer('pink', 3);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    filterNode = ctx.createBiquadFilter();
+    filterNode.type = 'lowpass';
+    filterNode.frequency.value = 2000;
+    src.connect(filterNode);
+    filterNode.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    src.start();
+
+    // Sporadic chatter bursts
+    function scheduleChatter() {
+      const delay = 500 + Math.random() * 3000;
+      ambientNodes._chatterTimer = setTimeout(() => {
+        try {
+          const cb = createNoiseBuffer('brown', 0.5);
+          const cs = ctx.createBufferSource();
+          cs.buffer = cb;
+          const cg = ctx.createGain();
+          cg.gain.value = 0.1;
+          const cf = ctx.createBiquadFilter();
+          cf.type = 'bandpass';
+          cf.frequency.value = 300 + Math.random() * 400;
+          cs.connect(cf);
+          cf.connect(cg);
+          cg.connect(ctx.destination);
+          cs.start();
+        } catch(e) {}
+        scheduleChatter();
+      }, delay);
+    }
+    scheduleChatter();
+    ambientNodes = { source: src, gain: gainNode };
+
+  } else if (id === 'white') {
+    const buf = createNoiseBuffer('white', 3);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    src.start();
+    ambientNodes = { source: src, gain: gainNode };
+  }
+}
+
+function setAmbient(id) {
+  ambientId = id;
+  startAmbient(id);
+  saveSettings();
+}
+
+function setAmbientVolume(val) {
+  ambientVolume = parseInt(val) / 100;
+  if (ambientNodes && ambientNodes.gain) {
+    ambientNodes.gain.gain.value = ambientVolume * AMBIENT_GAIN_FACTOR;
+  }
+  saveSettings();
+}
+
+// ── Notifications ──
+function notify(title, body) {
+  if (Notification.permission === 'granted') {
+    new Notification(title, { body, icon: '🍅' });
+  } else if (Notification.permission === 'default') {
+    Notification.requestPermission().then(p => { if (p === 'granted') notify(title, body); });
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Timer Logic ──
+function updateDisplay() {
+  const timeStr = formatTime(timeLeft);
+  document.getElementById('timer').textContent = timeStr;
+
+  const progress = totalTime > 0 ? timeLeft / totalTime : 0;
+  document.getElementById('ring').style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+
+  // Update lock overlay countdown
+  if (document.getElementById('lockOverlay').classList.contains('active')) {
+    document.getElementById('lockCountdown').textContent = timeStr;
+    if (timeLeft <= 0) {
+      document.getElementById('lockUnlockBtn').disabled = false;
+      document.getElementById('lockUnlockBtn').classList.add('enabled');
+    }
+  }
+}
+
+function tick() {
+  if (timeLeft <= 0) {
+    sessionEnd();
+    return;
+  }
+  timeLeft--;
+  updateDisplay();
+}
+
+function sessionEnd() {
+  stopTimer();
+  const chimeId = appData.settings.chimeId || 'descending';
+  playChime(chimeId);
+
+  if (mode === 'work') {
+    sessionsDone++;
+    updateDots();
+    recordSession();
+    notify('⚡ 番茄完成！', `已完成 ${sessionsDone} 个番茄。休息一下吧！`);
+    showToast('✅ 专注完成 — 强制休息！');
+
+    // Determine next break
+    if (sessionsDone % 4 === 0) {
+      setMode('longBreak', true);
+    } else {
+      setMode('shortBreak', true);
+    }
+
+    // Show lock screen for breaks (unless auto-start is off)
+    if (appData.settings.autoStart) {
+      showLock();
+      startTimer();
+    }
+  } else {
+    // Break ended
+    notify('🔔 休息结束', '准备开始新的番茄！');
+    showToast('⚡ 休息结束，继续冲刺！');
+    dismissLock();
+
+    if (appData.settings.autoStart) {
+      setMode('work', true);
+      startTimer();
+    } else {
+      setMode('work', true);
+    }
+  }
+
+  // Refresh stats if visible
+  if (document.getElementById('statsPanel').classList.contains('visible')) {
+    renderStats();
+  }
+}
+
+function startTimer() {
+  if (timerId) return;
+  document.getElementById('timerPanel').classList.add('running');
+  document.getElementById('timerPanel').classList.remove('paused');
+  document.getElementById('btnPlay').textContent = '⏸';
+  document.getElementById('btnPlay').classList.add('running');
+  document.getElementById('sessionLabel').textContent =
+    mode === 'work' ? 'FOCUSING' : mode === 'shortBreak' ? 'RESTING' : 'LONG REST';
+
+  if (timeLeft <= 0) {
+    timeLeft = totalTime;
+  }
+
+  timerId = setInterval(tick, 1000);
+  updateDisplay();
+}
+
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = null;
+  document.getElementById('timerPanel')?.classList.remove('running');
+  document.getElementById('timerPanel')?.classList.add('paused');
+  document.getElementById('btnPlay').textContent = '▶';
+  document.getElementById('btnPlay').classList.remove('running');
+  document.getElementById('sessionLabel').textContent =
+    mode === 'work' ? 'PAUSED' : mode === 'shortBreak' ? 'REST PAUSED' : 'LONG PAUSED';
+}
+
+function toggleTimer() {
+  if (timerId) {
+    stopTimer();
+  } else {
+    startTimer();
+  }
+}
+
+function resetTimer() {
+  stopTimer();
+  timeLeft = totalTime;
+  document.getElementById('timerPanel')?.classList.remove('paused');
+  document.getElementById('sessionLabel').textContent =
+    mode === 'work' ? 'READY' : mode === 'shortBreak' ? 'SHORT BREAK' : 'LONG BREAK';
+  updateDisplay();
+}
+
+function skipSession() {
+  stopTimer();
+  timeLeft = 0;
+  sessionEnd();
+}
+
+// ── Mode Switching ──
+function setMode(newMode, silent) {
+  if (timerId && !silent) stopTimer();
+  mode = newMode;
+  timeLeft = getDuration(newMode);
+  totalTime = timeLeft;
+
+  // Update mode tabs
+  document.querySelectorAll('.mode-tab').forEach(t => {
+    t.classList.remove('active', 'short', 'long');
+    if (t.dataset.mode === newMode) {
+      t.classList.add('active');
+      if (newMode === 'shortBreak') t.classList.add('short');
+      if (newMode === 'longBreak') t.classList.add('long');
+    }
+  });
+
+  // Update ring
+  const ring = document.getElementById('ring');
+  ring.classList.remove('short', 'long');
+  if (newMode === 'shortBreak') ring.classList.add('short');
+  if (newMode === 'longBreak') ring.classList.add('long');
+
+  // Update time display glow
+  const td = document.getElementById('timer');
+  td.classList.remove('short-mode', 'long-mode');
+  if (newMode === 'shortBreak') td.classList.add('short-mode');
+  if (newMode === 'longBreak') td.classList.add('long-mode');
+
+  document.getElementById('sessionLabel').textContent =
+    newMode === 'work' ? (silent ? 'FOCUSING' : 'READY') :
+    newMode === 'shortBreak' ? (silent ? 'RESTING' : 'SHORT BREAK') :
+    (silent ? 'LONG REST' : 'LONG BREAK');
+
+  document.getElementById('timerPanel')?.classList.remove('paused');
+  updateDisplay();
+}
+
+function getDuration(m) {
+  const s = appData.settings;
+  if (m === 'work') return s.workMin * 60;
+  if (m === 'shortBreak') return s.shortMin * 60;
+  return s.longMin * 60;
+}
+
+function updateDurations() {
+  saveSettings();
+  totalTime = getDuration(mode);
+  if (!timerId) {
+    timeLeft = totalTime;
+    updateDisplay();
+  }
+}
+
+// ── Session Dots ──
+function updateDots() {
+  const container = document.getElementById('sessionDots');
+  let html = '';
+  for (let i = 0; i < Math.max(sessionsDone, 8); i++) {
+    html += `<span class="dot${i < sessionsDone ? ' done' : ''}"></span>`;
+  }
+  html += `<span class="dot-label">×${sessionsDone}</span>`;
+  container.innerHTML = html;
+}
+
+// ── Task ──
+function setTask() {
+  const input = document.getElementById('taskInput');
+  currentTask = input.value.trim();
+  document.getElementById('taskDisplay').textContent = currentTask ? '▸ ' + currentTask : '';
+  if (currentTask) {
+    document.title = '⚡ ' + currentTask + ' — NEON POMODORO';
+  } else {
+    document.title = '◈ NEON POMODORO';
+  }
+}
+
+// ── Lock Screen ──
+function showLock() {
+  document.getElementById('lockOverlay').classList.add('active');
+  document.getElementById('lockUnlockBtn').disabled = true;
+  document.getElementById('lockUnlockBtn').classList.remove('enabled');
+  updateDisplay();
+}
+
+function dismissLock() {
+  document.getElementById('lockOverlay').classList.remove('active');
+}
+
+function skipLock() {
+  dismissLock();
+  stopTimer();
+  // Skip to work mode
+  if (appData.settings.autoStart) {
+    setMode('work', true);
+    startTimer();
+  } else {
+    setMode('work', false);
+  }
+}
+
+// ── Panel Switching ──
+function switchPanel(name) {
+  document.querySelectorAll('.nav-btn[data-panel]').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.nav-btn[data-panel="${name}"]`)?.classList.add('active');
+
+  document.getElementById('timerPanel').classList.toggle('visible', name === 'timer');
+  document.getElementById('statsPanel').classList.toggle('visible', name === 'stats');
+
+  if (name === 'stats') renderStats();
+}
+
+// ── Stats Engine ──
+function getDailyData(days) {
+  const dates = [];
+  for (let i = days - 1; i >= 0; i--) {
+    dates.push(daysAgo(i));
+  }
+  const counts = {};
+  dates.forEach(d => counts[d] = 0);
+  appData.sessions.forEach(s => {
+    if (s.mode === 'work' && counts.hasOwnProperty(s.date)) {
+      counts[s.date]++;
+    }
+  });
+  return dates.map(d => ({ date: d, count: counts[d] }));
+}
+
+function getHeatmapData() {
+  // 7 days (Mon-Sun) x 24 hours, based on this week
+  const grid = [];
+  for (let d = 0; d < 7; d++) {
+    grid[d] = new Array(24).fill(0);
+  }
+
+  // Calculate which dates are "this week" (Mon-Sun)
+  const monday = getWeekMonday(new Date());
+  const mondayStr = toDateStr(monday);
+  const nextMondayStr = toDateStr(new Date(monday.getTime() + 7 * 86400000));
+
+  appData.sessions.forEach(s => {
+    if (s.mode === 'work' && s.date >= mondayStr && s.date < nextMondayStr) {
+      const row = s.dayOfWeek === 0 ? 6 : s.dayOfWeek - 1; // Mon=0, Sun=6
+      if (row >= 0 && row < 7 && s.hour >= 0 && s.hour < 24) {
+        grid[row][s.hour]++;
+      }
+    }
+  });
+
+  return grid;
+}
+
+function getTodayCount() {
+  const today = toDateStr(new Date());
+  return appData.sessions.filter(s => s.mode === 'work' && s.date === today).length;
+}
+
+function getWeekCount() {
+  const monday = getWeekMonday(new Date());
+  const mondayStr = toDateStr(monday);
+  const nextMondayStr = toDateStr(new Date(monday.getTime() + 7 * 86400000));
+  return appData.sessions.filter(s => s.mode === 'work' && s.date >= mondayStr && s.date < nextMondayStr).length;
+}
+
+function getStreak() {
+  let streak = 0;
+  // Count backwards from today; skip today if zero (it may not be over yet)
+  for (let i = 0; i < 365; i++) {
+    const dateStr = daysAgo(i);
+    const count = appData.sessions.filter(s => s.mode === 'work' && s.date === dateStr).length;
+    if (count > 0) {
+      streak++;
+    } else if (i > 0) {
+      break;
+    }
+  }
+  return streak;
+}
+
+function setTrendRange(days) {
+  trendRange = days;
+  document.querySelectorAll('.range-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.days) === days);
+  });
+  renderStats();
+}
+
+function drawTrendChart(canvas, data) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const pad = { top: 16, right: 14, bottom: 32, left: 36 };
+  const chartW = W - pad.left - pad.right;
+  const chartH = H - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (data.length === 0) return;
+
+  const maxCount = Math.max(...data.map(d => d.count), 4);
+
+  // Y-axis grid lines
+  ctx.strokeStyle = COLORS.gridLine;
+  ctx.lineWidth = 1;
+  const steps = 4;
+  for (let i = 1; i <= steps; i++) {
+    const y = pad.top + chartH - (i / steps) * chartH;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(W - pad.right, y);
+    ctx.stroke();
+
+    // Y labels
+    const val = Math.round(maxCount * i / steps);
+    ctx.fillStyle = COLORS.textDim;
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(val, pad.left - 6, y + 4);
+  }
+
+  // Bars
+  const barGap = 3;
+  const barW = Math.max(2, Math.min(20, (chartW - barGap * (data.length - 1)) / data.length));
+  const labelInterval = Math.ceil(data.length / 7);
+
+  data.forEach((d, i) => {
+    const x = pad.left + i * (chartW / data.length) + (chartW / data.length - barW) / 2;
+    const h = maxCount > 0 ? (d.count / maxCount) * chartH : 0;
+    const y = pad.top + chartH - h;
+
+    // Glow
+    ctx.shadowColor = d.count > 0 ? COLORS.pink : 'transparent';
+    ctx.shadowBlur = d.count > 0 ? 6 : 0;
+    ctx.fillStyle = d.count > 0 ? COLORS.pink : COLORS.pinkDim;
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, Math.max(2, h), 3);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // X label (show every Nth to avoid crowding)
+    const showLabel = data.length <= 7 || i % labelInterval === 0 || i === data.length - 1;
+    if (showLabel) {
+      const dt = new Date(d.date + 'T00:00:00');
+      const label = (dt.getMonth() + 1) + '/' + dt.getDate();
+      ctx.fillStyle = COLORS.textDim;
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x + barW / 2, H - pad.bottom + 16);
+    }
+  });
+}
+
+function drawHeatmap(canvas, grid) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const pad = { top: 10, right: 14, bottom: 10, left: 32 };
+  const chartW = W - pad.left - pad.right;
+  const chartH = H - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const cellW = chartW / 24;
+  const cellH = chartH / 7;
+  const gap = 2;
+  const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  // Precomputed color ramp (index → colour string)
+  const CELL_COLORS = [COLORS.cyan05, COLORS.cyan18, COLORS.cyan35, COLORS.cyan55, COLORS.cyan80];
+  const cellColor = n => CELL_COLORS[Math.min(n, CELL_COLORS.length - 1)];
+
+  for (let row = 0; row < 7; row++) {
+    // Day label
+    ctx.fillStyle = COLORS.textDim;
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(dayLabels[row], pad.left - 6, pad.top + row * cellH + cellH / 2 + 3);
+
+    for (let col = 0; col < 24; col++) {
+      const x = pad.left + col * cellW + gap / 2;
+      const y = pad.top + row * cellH + gap / 2;
+      const w = cellW - gap;
+      const h = cellH - gap;
+
+      ctx.fillStyle = cellColor(grid[row][col]);
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, [2]);
+      ctx.fill();
+    }
+  }
+
+  // Hour labels (every 3 hours)
+  ctx.fillStyle = COLORS.textDim;
+  ctx.font = '8px monospace';
+  ctx.textAlign = 'center';
+  for (let h = 0; h < 24; h += 3) {
+    const x = pad.left + h * cellW + cellW / 2;
+    ctx.fillText(h + 'h', x, H - 2);
+  }
+}
+
+function renderStats() {
+  document.getElementById('statToday').textContent = getTodayCount();
+  document.getElementById('statWeek').textContent = getWeekCount();
+  document.getElementById('statStreak').textContent = getStreak();
+
+  const dailyData = getDailyData(trendRange);
+  const trendCanvas = document.getElementById('trendChart');
+  // Set canvas size based on days
+  drawTrendChart(trendCanvas, dailyData);
+
+  const heatmapData = getHeatmapData();
+  const heatCanvas = document.getElementById('heatmapCanvas');
+  drawHeatmap(heatCanvas, heatmapData);
+}
+
+// ── Keyboard Shortcuts ──
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  switch(e.code) {
+    case 'Space':
+      e.preventDefault();
+      toggleTimer();
+      break;
+    case 'KeyR':
+      resetTimer();
+      break;
+    case 'KeyS':
+      if (document.getElementById('lockOverlay').classList.contains('active')) skipLock();
+      else skipSession();
+      break;
+    case 'Digit1':
+      setMode('work');
+      break;
+    case 'Digit2':
+      setMode('shortBreak');
+      break;
+    case 'Digit3':
+      setMode('longBreak');
+      break;
+    case 'KeyT':
+      e.preventDefault();
+      document.getElementById('taskInput').focus();
+      break;
+    case 'KeyV':
+      switchPanel(document.getElementById('timerPanel').classList.contains('visible') ? 'stats' : 'timer');
+      break;
+    case 'KeyM':
+      e.preventDefault();
+      const next = ambientId === 'none' ? 'rain' : 'none';
+      document.getElementById('ambientSelect').value = next;
+      setAmbient(next);
+      break;
+    case 'Escape':
+      if (document.getElementById('lockOverlay').classList.contains('active') && timeLeft <= 0) dismissLock();
+      break;
+  }
+});
+
+// ── Init ──
+function init() {
+  applySettings();
+
+  // Ensure timer panel starts clean
+  const tp = document.getElementById('timerPanel');
+  tp.classList.remove('running', 'paused');
+
+  updateDisplay();
+  document.getElementById('sessionLabel').textContent = 'READY';
+
+  // Ensure SVG stroke-dasharray matches the JS constant
+  document.getElementById('ring').setAttribute('stroke-dasharray', CIRCUMFERENCE);
+
+  // Restore sessionsDone from today's sessions
+  sessionsDone = getTodayCount();
+  updateDots();
+
+  // Restore ambient sound
+  if (ambientId !== 'none') {
+    document.getElementById('ambientSelect').value = ambientId;
+    document.getElementById('ambientVolume').value = ambientVolume * 100;
+  }
+
+  // Request notification permission
+  if (Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+
+  // Initial stats render if stats panel is visible
+  if (document.getElementById('statsPanel').classList.contains('visible')) {
+    renderStats();
+  }
+}
+
+// HTML Canvas roundRect polyfill (not universally supported yet)
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    if (typeof r === 'number') r = { tl: r, tr: r, br: r, bl: r };
+    this.beginPath();
+    this.moveTo(x + r.tl, y);
+    this.lineTo(x + w - r.tr, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+    this.lineTo(x + w, y + h - r.br);
+    this.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+    this.lineTo(x + r.bl, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+    this.lineTo(x, y + r.tl);
+    this.quadraticCurveTo(x, y, x + r.tl, y);
+    this.closePath();
+  };
+}
+
+init();
+</script>
+</body>
+</html>
